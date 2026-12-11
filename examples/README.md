@@ -66,6 +66,8 @@ examples/
   claude-code/                # per-host: sandbox-agent.sh + the MCP-override config to stage
   codex/
   opencode/
+  ssh/                        # formwork-ssh: OpenSSH as you, every session in one sandbox -- a
+                              # launch environment for Claude Desktop's SSH environments
 ```
 
 ## Two ways to author the same policy
@@ -229,4 +231,5 @@ cargo build -p formwork-cli                 # ./target/debug/formwork
 ```sh
 ./examples/gateway-demo.sh                  # Axis B, end to end, runs as-is
 cat examples/claude-code/README.md          # Axis A + staging the MCP override, per host
+examples/ssh/smoke-test.sh                  # an SSH launch environment whose sessions are all confined
 ```

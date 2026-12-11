@@ -44,6 +44,19 @@ def test_gateway_unknown_server_is_a_loud_config_error(cli):
     assert "bogus" in result.stderr and "files" in result.stderr
 
 
+@pytest.mark.fw_e2e("FW-E2E-026")
+@pytest.mark.parametrize("target", ["linux-v6", "macos"])
+def test_ssh_launch_environment_blueprint_compiles(cli, target):
+    """The SSH launch-environment blueprint (examples/ssh/, extending claude-code.toml from the
+    next directory) compiles for both platforms, with its host-scoped egress accounted for."""
+    blueprint = REPO_ROOT / "examples" / "ssh" / "claude-remote.toml"
+    result = cli("compile", "--blueprint", blueprint, "--target", target, "--report-only")
+    assert result.code == 0, result.stderr
+    caps = json.loads(result.stdout)["per-capability"]
+    assert caps["fs-write"]["status"] == "enforced"
+    assert caps["net-host-scope"]["status"] == "enforced"
+
+
 @pytest.mark.fw_e2e("FW-E2E-061")
 def test_rules_demo_compiles(cli):
     """The verb-rule example (flat `rules` + `mode`, FEP-3) is a well-formed blueprint that compiles
