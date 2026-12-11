@@ -36,10 +36,23 @@ fn on_path(tool: &str) -> bool {
 }
 
 /// The `formwork` binary of this build: it sits beside this test's `deps` directory.
+/// `formwork`, built in the same profile directory as `formwork-ssh`. The test binary itself sits
+/// in `deps/` below that directory, or several levels further down where Cargo keeps a separate
+/// build-directory layout, so the search walks up from both and stops at the target directory.
 fn formwork_bin() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?;
-    let bin = exe.parent()?.parent()?.join("formwork");
-    bin.is_file().then_some(bin)
+    let target = Path::new(env!("CARGO_TARGET_TMPDIR")).parent()?;
+    let starts = [
+        Some(PathBuf::from(env!("CARGO_BIN_EXE_formwork-ssh"))),
+        std::env::current_exe().ok(),
+    ];
+    starts.into_iter().flatten().find_map(|start| {
+        start
+            .ancestors()
+            .skip(1)
+            .take_while(|dir| dir.starts_with(target))
+            .map(|dir| dir.join("formwork"))
+            .find(|bin| bin.is_file())
+    })
 }
 
 fn user() -> String {
