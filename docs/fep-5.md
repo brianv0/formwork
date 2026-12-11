@@ -663,7 +663,7 @@ The constitution's first-party-actions rule holds; nothing third-party is added.
 
 ### 6.3 macOS characterization suite
 
-These run in CI on `macos-14` and `macos-15` with `FW_REQUIRE_EXERCISED=1`. Each records the
+These ran in CI on `macos-14` and `macos-15` with `FW_REQUIRE_EXERCISED=1`, and run on `macos-15` since `macos-14` was retired (December 2026). Each records the
 observed behavior as a fixture that the requirement tests assert against, so a change across macOS
 releases fails CI instead of widening the sandbox unnoticed. Every **(characterize)** mark above is
 settled by one of them.

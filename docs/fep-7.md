@@ -11,8 +11,7 @@ the network only through the Gateway of the `formwork run` it runs in.
 `formwork.md` (§5.3, §7.13, §10), anchored there, and code cites them bare; where this document and
 `formwork.md` disagree, `formwork.md` governs. This FEP mints [FW-ISO19](../formwork.md#fw-iso19)–[FW-ISO23](../formwork.md#fw-iso23) and
 [FW-E2E-107](../formwork.md#fw-e2e-107)–[FW-E2E-112](../formwork.md#fw-e2e-112), continuing the sequences from `FW-ISO18` and `FW-E2E-106`. The tests
-pass on Ubuntu 22.04 and 24.04 and on macOS 15 (arm64 and Intel) in CI; the workflow's macOS 14
-job no longer gets a runner. On Linux they also ran by hand, as did Claude Code over SSH. Claude Desktop has not been driven against the server
+pass on Ubuntu 22.04 and 24.04 and on macOS 15 (arm64 and Intel) in CI. On Linux they also ran by hand, as did Claude Code over SSH. Claude Desktop has not been driven against the server
 (§9).
 
 ---

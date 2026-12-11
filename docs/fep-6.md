@@ -21,8 +21,8 @@ and open questions), and where its text and `formwork.md` disagree, `formwork.md
 amendments are applied to `formwork.md`, `constitution.md`, `docs/fep-1.md`, `docs/fep-5.md`, the
 shipped examples and the README, with the FEP-5 verbs `https:` and `any:` replaced outright, not
 aliased: no release has shipped them. The macOS characterization of `FW-CRED16` and the run-level
-egress tests, client matrix included, run on `macos-14` and `macos-15`
-(`docs/macos-characterization.md`), and the time budgets (`FW-E2E-093`, `FW-E2E-096`) run in
+egress tests, client matrix included, ran on `macos-14` and `macos-15`, and on `macos-15` alone
+since `macos-14` was retired (`docs/macos-characterization.md`), and the time budgets (`FW-E2E-093`, `FW-E2E-096`) run in
 release on every runner; the integrated scenario forms that need registry and `git http-backend`
 fixtures remain. Identifiers continue FEP-5's sequences: FEP-5 anchored up to
 `FW-EGR15`, `FW-CRED15`, `FW-FID11`, `FW-BP15`, `FW-INV14`, `FW-E2E-091` and `FW-ADV-020`, and

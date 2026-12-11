@@ -59,11 +59,12 @@ jobs:
         # ptrace feed.
         #
         # FEP-5 §6.2: ubuntu-24.04 restricts unprivileged user namespaces through AppArmor, so the
-        # `isolate` refusal path runs on a real runner beside 22.04's working tier; macos-15 beside
-        # macos-14 because Seatbelt service names and sysctl behavior change across releases.
-        # macos-15-intel because x86_64-apple-darwin is a release slice, and its image ships other
-        # clients first on PATH (Homebrew's curl on OpenSSL) than the arm64 images do.
-        os: [ubuntu-22.04, ubuntu-24.04, macos-14, macos-15, macos-15-intel]
+        # `isolate` refusal path runs on a real runner beside 22.04's working tier. macos-15-intel
+        # because x86_64-apple-darwin is a release slice, and its image ships other clients first on
+        # PATH (Homebrew's curl on OpenSSL) than the arm64 images do. macos-14 ran beside macos-15
+        # until GitHub stopped offering it (December 2026); its characterization answers stay
+        # recorded in docs/macos-characterization.md.
+        os: [ubuntu-22.04, ubuntu-24.04, macos-15, macos-15-intel]
     steps:
       - uses: actions/checkout@v4
 
