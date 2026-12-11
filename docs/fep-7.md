@@ -102,7 +102,7 @@ ssh client ──► sshd (the user, unconfined: auth, crypto, channels; forward
                 ▼
               formwork-ssh login ──(session's stdio or a pty, over a Unix socket)──┐
                                                                                    ▼
-              formwork run <operator's args> --rule deny:<state> -- formwork-ssh executor
+              formwork run <operator's args> --rule deny:<state>/** -- formwork-ssh executor
               (one sandbox and one Gateway for the server's life)
                                                      └─► $SHELL -c "<command>" | $SHELL -l | sftp-server
 ```
@@ -181,10 +181,16 @@ program with `setsid` and `TIOCSCTTY`.
 
 ### 3.6 Server state is withheld
 
-`serve` adds `--rule deny:<state>` after the operator's arguments. A `deny` is terminal
+`serve` adds `--rule deny:<state>/**` after the operator's arguments. A `deny` is terminal
 ([FW-CAP8](../formwork.md#fw-cap8)), so no blueprint can grant the host key, `authorized_keys`, `sshd_config` or the login
 socket to a session ([FW-ISO22](../formwork.md#fw-iso22)). Without it, a session could add a key, or read the host key and
 impersonate the server.
+
+The rule ends in `/**`. A bare directory target denies only the directory itself: `formwork explain`
+shows a file inside it still granted, and the macOS compile emits a Seatbelt `literal`, not a
+`subpath`. The first macOS CI run caught this: with `deny:<state>`, FW-E2E-108 read the host key
+on macOS, while on Linux the kernel refused the directory's contents anyway. That Linux and macOS
+difference is a Formwork question, not this FEP's (§9).
 
 ### 3.7 Start and stop
 
@@ -308,7 +314,7 @@ drives it with the real `ssh` and `sftp` clients.
 | [FW-E2E-112](../formwork.md#fw-e2e-112) | with `serve` killed, a login runs nothing |
 
 Two of the tests were checked against a broken server, to show they can fail. With a `formwork`
-that drops the `deny:<state>` rule, FW-E2E-108 fails. With the egress rule naming the wrong port,
+that drops the `deny:<state>/**` rule, FW-E2E-108 fails. With the egress rule naming the wrong port,
 FW-E2E-111 fails on the Gateway's refusal.
 
 By hand, on Linux:
@@ -338,9 +344,14 @@ By hand, on Linux:
   rebuilds its environment from `~/.claude/settings.json`; if the latter, that file needs the
   Gateway's values.
 - **Shell startup files.** `serve` could add write-subtracts for the login shell's startup files to
-  every run, as it adds `deny:<state>`, instead of leaving it to the blueprint (§3.9).
+  every run, as it adds `deny:<state>/**`, instead of leaving it to the blueprint (§3.9).
 - **`formwork run` should reap.** Its Linux subreaper leaves orphans as zombies; once it reaps,
   the executor's reaper goes.
 - **Release packaging.** Whether `formwork-ssh` ships beside `formwork` in release archives.
+- **What a directory `deny` covers.** `deny:<dir>` denies the directory alone on macOS, as
+  `explain` reports, but its contents too on Linux, so the platforms disagree (`FW-XR6`). The
+  examples in `formwork.md` and `formwork run --help` (`deny:~/.ssh`) read as if they cover the
+  contents. Either a bare directory should mean its subtree everywhere, or the examples and Linux
+  should change.
 - **macOS `sshd` outliving a killed `serve`.** macOS has no `PR_SET_PDEATHSIG`; a watcher process or
   a kqueue `NOTE_EXIT` on `serve` would close the gap. Logins already fail closed.

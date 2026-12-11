@@ -91,7 +91,7 @@ engine cannot reach the API, check whether it kept the session's `HTTPS_PROXY` a
 - **Closed in `sshd_config`:** TCP, agent, X11 and Unix-socket forwarding (each would reach the
   network from sshd, outside the sandbox), `~/.ssh/rc`, and `~/.ssh/environment`.
 - **Withheld from the sandbox:** the state directory (host key, `authorized_keys`, `sshd_config`, the
-  login socket). `serve` adds `deny:<state dir>` to every run, and a deny is terminal.
+  login socket). `serve` adds `deny:<state dir>/**` to every run, and a deny is terminal.
 - **Your shell's startup files run outside the sandbox.** sshd starts `ForceCommand` through your
   login shell: bash reads `~/.bashrc` for SSH commands, zsh reads `~/.zshenv`, fish its
   `config.fish`. If a session could write them, it could run code unconfined at the next login.

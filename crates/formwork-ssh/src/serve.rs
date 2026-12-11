@@ -219,9 +219,10 @@ fn start_executor(
     cmd.arg("run")
         .args(formwork_args)
         // FW-ISO22: the host key, the authorized keys and the login socket stay outside the
-        // sandbox, whatever the operator's blueprint grants.
+        // sandbox, whatever the operator's blueprint grants. `/**` because a bare directory
+        // denies only the directory itself: Seatbelt compiles it to a literal, not a subpath.
         .arg("--rule")
-        .arg(format!("deny:{}", state.display()))
+        .arg(format!("deny:{}/**", state.display()))
         .arg("--")
         .arg(this)
         .args(["executor", "--handoff-fd", &handoff_fd.to_string()])
