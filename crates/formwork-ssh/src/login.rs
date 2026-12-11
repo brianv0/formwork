@@ -31,6 +31,7 @@ pub fn run(socket: &Path) -> i32 {
 }
 
 fn login(socket: &Path) -> io::Result<i32> {
+    // FW-ISO23: no executor means no sandbox, and then nothing runs.
     let conn = UnixStream::connect(socket).map_err(|e| {
         io::Error::new(
             e.kind(),

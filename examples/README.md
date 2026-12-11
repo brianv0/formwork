@@ -59,6 +59,8 @@ examples/
   blueprints/codex.toml           # Axis A for codex signed in with ChatGPT: host-scoped egress
   blueprints/codex-api-key.toml   # the same with OPENAI_API_KEY brokered, never held by the agent
   blueprints/opencode.toml        # Axis A for opencode: host-scoped egress, ANTHROPIC_API_KEY brokered
+  blueprints/claude-code-ssh.toml # claude-code.toml plus what Claude Desktop writes on an SSH remote
+                                  # (served by formwork-ssh, crates/formwork-ssh/README.md)
   blueprints/mcp-gateway.toml      # Axis B: gateway policy — [mcp.files] shading + backend confinement
   blueprints/rules-demo.toml       # flat verb rules (rules/mode) — same model, terser to write
   blueprints/dev-session.toml.tpl  # the self-hosting profile `just dev-confined` renders
@@ -66,8 +68,6 @@ examples/
   claude-code/                # per-host: sandbox-agent.sh + the MCP-override config to stage
   codex/
   opencode/
-  ssh/                        # formwork-ssh: OpenSSH as you, every session in one sandbox -- a
-                              # launch environment for Claude Desktop's SSH environments
 ```
 
 ## Two ways to author the same policy
@@ -231,5 +231,5 @@ cargo build -p formwork-cli                 # ./target/debug/formwork
 ```sh
 ./examples/gateway-demo.sh                  # Axis B, end to end, runs as-is
 cat examples/claude-code/README.md          # Axis A + staging the MCP override, per host
-examples/ssh/smoke-test.sh                  # an SSH launch environment whose sessions are all confined
+cat crates/formwork-ssh/README.md           # an SSH launch environment whose sessions are all confined
 ```

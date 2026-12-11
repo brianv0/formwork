@@ -337,6 +337,10 @@ decisions, discovery reverse-compile, narrowing)
 → `formwork-gateway` (the broker; the async layer)
 → `formwork-cli` (application shell; `anyhow`, entrypoint, subscriber)
 
+`formwork-ssh` is a second application shell beside `formwork-cli` (FEP-7): it links no
+Formwork crate and drives the `formwork` binary as a subprocess, so it adds nothing to that
+binary's trust base and nothing may depend on it.
+
 `formwork-compile` is pure and never calls the kernel ([FW-CAP5](formwork.md#fw-cap5)/[FW-E2E-026](formwork.md#fw-e2e-026));
 `formwork-detect` and `formwork-confine` are the only layers that touch it. The
 one async runtime is **tokio**, and it lives only in `formwork-gateway`; there

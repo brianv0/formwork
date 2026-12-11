@@ -1,0 +1,21 @@
+[package]
+name = "formwork-ssh"
+description = "OpenSSH, run as the logged-in user, with every session inside one long-lived Formwork sandbox"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "formwork-ssh"
+path = "src/main.rs"
+
+# Constitution Layers: an application shell beside formwork-cli. It links no Formwork crate; it
+# drives the `formwork` binary, so it adds nothing to that binary's trust base.
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }

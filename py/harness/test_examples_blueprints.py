@@ -47,9 +47,9 @@ def test_gateway_unknown_server_is_a_loud_config_error(cli):
 @pytest.mark.fw_e2e("FW-E2E-026")
 @pytest.mark.parametrize("target", ["linux-v6", "macos"])
 def test_ssh_launch_environment_blueprint_compiles(cli, target):
-    """The SSH launch-environment blueprint (examples/ssh/, extending claude-code.toml from the
-    next directory) compiles for both platforms, with its host-scoped egress accounted for."""
-    blueprint = REPO_ROOT / "examples" / "ssh" / "claude-remote.toml"
+    """The SSH launch-environment blueprint (FEP-7) compiles for both platforms, with its
+    host-scoped egress accounted for."""
+    blueprint = BLUEPRINTS / "claude-code-ssh.toml"
     result = cli("compile", "--blueprint", blueprint, "--target", target, "--report-only")
     assert result.code == 0, result.stderr
     caps = json.loads(result.stdout)["per-capability"]

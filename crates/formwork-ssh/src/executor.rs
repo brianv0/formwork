@@ -1,6 +1,6 @@
 //! Runs inside `formwork run` for the life of the server and starts every session's program, so
 //! all sessions share one sandbox and one Gateway, and a program a session leaves running keeps
-//! its egress after the SSH connection ends.
+//! its egress after the SSH connection ends (FW-ISO19, FW-ISO20).
 
 use std::collections::BTreeSet;
 use std::os::fd::{FromRawFd, OwnedFd, RawFd};

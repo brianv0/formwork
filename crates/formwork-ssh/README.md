@@ -33,7 +33,7 @@ Needs OpenSSH (`sshd`, `sftp-server`, `ssh-keygen`): it ships with macOS, and on
 
 ```sh
 cargo install --path crates/formwork-cli          # formwork on PATH
-cargo install --path examples/ssh                 # formwork-ssh on PATH
+cargo install --path crates/formwork-ssh         # formwork-ssh on PATH
 
 mkdir -p ~/.local/state/formwork-ssh
 cp ~/.ssh/id_ed25519.pub ~/.local/state/formwork-ssh/authorized_keys   # the key you'll connect with
@@ -47,20 +47,23 @@ Then connect with `ssh -p 2222 $USER@127.0.0.1`. `serve` prints the host key fin
 `--authorized-keys`, `--workdir` (what `$CWD` means in the blueprint), and `--formwork`, `--sshd`,
 `--sftp-server` to name binaries.
 
-`smoke-test.sh` checks a machine end to end. Run it as a regular user: it starts `serve` on a spare
-port with throwaway keys and probes what must work and what must be refused.
+`cargo test --workspace` (or `-p formwork-ssh` after `cargo build -p formwork-cli`) checks a machine
+end to end, run as a regular user: each test starts `serve` on a free port with throwaway keys and
+drives it with the real `ssh` and `sftp` clients. Without OpenSSH, or as root, the tests skip and
+say why.
 
 ## As a Claude launch environment
 
-`claude-remote.toml` is Claude Code's own blueprint (`../blueprints/claude-code.toml`: host-scoped
-egress through the Gateway, its `~/.claude` state) plus what Claude Desktop needs on a remote host:
+`examples/blueprints/claude-code-ssh.toml` is Claude Code's own blueprint (`claude-code.toml`:
+host-scoped egress through the Gateway, its `~/.claude` state) plus what Claude Desktop needs on a
+remote host:
 - `~/.ccd` and the `claude-cli-nodejs` cache;
 - `~/.claude.json`;
 - GETs to `downloads.claude.ai`, so the remote can install and update Claude Code.
 
 ```sh
 mkdir -p ~/.claude ~/.ccd ~/.cache/claude-cli-nodejs ~/code && touch ~/.claude.json   # Linux: see below
-formwork-ssh serve -- --blueprint examples/ssh/claude-remote.toml --rule 'readwrite:~/code/**'
+formwork-ssh serve -- --blueprint examples/blueprints/claude-code-ssh.toml --rule 'readwrite:~/code/**'
 ```
 
 On the client, add the printed entry to `~/.ssh/config` (point `HostName` at this machine; serve with
@@ -72,12 +75,11 @@ Desktop's requirements are met:
 - Commands run through a POSIX login shell.
 - No forwarding is needed.
 
-What was verified here (Linux, Landlock ABI 7, OpenSSH 9.6): the commands, terminals, SFTP and
-detached processes in `smoke-test.sh`. Also `claude` 2.1 run over SSH inside the sandbox, reaching
-`api.anthropic.com` through the Gateway with TLS inspected, and writing `~/.claude` and
-`~/.claude.json`. Claude Desktop itself was not driven. If its engine cannot reach the API, check
-whether it kept the session's `HTTPS_PROXY` and `NODE_EXTRA_CA_CERTS`. The macOS build is type-checked
-and linted but has not been run on a Mac.
+The tests above run on Linux and macOS in CI. By hand, on Linux, `claude` 2.1 has also been run over
+SSH inside the sandbox, reaching `api.anthropic.com` through the Gateway with TLS inspected and
+writing `~/.claude` and `~/.claude.json`. Claude Desktop itself has not been driven against it. If its
+engine cannot reach the API, check whether it kept the session's `HTTPS_PROXY` and
+`NODE_EXTRA_CA_CERTS`.
 
 ## What is and is not inside the wall
 
@@ -93,7 +95,7 @@ and linted but has not been run on a Mac.
 - **Your shell's startup files run outside the sandbox.** sshd starts `ForceCommand` through your
   login shell: bash reads `~/.bashrc` for SSH commands, zsh reads `~/.zshenv`, fish its
   `config.fish`. If a session could write them, it could run code unconfined at the next login.
-  Keep them outside every write grant (`claude-remote.toml` grants no write that covers them), or
+  Keep them outside every write grant (`claude-code-ssh.toml` grants no write that covers them), or
   write-protected when a grant does cover them (`profiles/default.toml` lists the bash and zsh files
   in `write-subtract`). Check with `formwork explain --blueprint … ~/.bashrc`.
 - All sessions share one sandbox. That is what keeps a detached engine's Gateway alive, and it

@@ -14,7 +14,7 @@ usage:
   formwork-ssh serve [options] [-- <formwork run options>]
       Start sshd as you, on a port of its own, with every session confined by
       `formwork run <formwork run options>`. Example:
-        formwork-ssh serve -- --blueprint examples/ssh/claude-remote.toml
+        formwork-ssh serve -- --blueprint examples/blueprints/claude-code-ssh.toml
 
 options:
   --listen <addr>            address to listen on (default 127.0.0.1)

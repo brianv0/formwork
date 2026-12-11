@@ -7,6 +7,7 @@ members = [
     "crates/formwork-confine",
     "crates/formwork-gateway",
     "crates/formwork-cli",
+    "crates/formwork-ssh",
 ]
 
 [workspace.package]

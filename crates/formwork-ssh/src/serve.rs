@@ -172,6 +172,14 @@ pub fn run(opts: Options) -> Result<(), String> {
             return Err(format!("starting {}: {e}", sshd.display()));
         }
     };
+    if let Err(e) = wait_listening(&opts, &mut sshd_child) {
+        // SAFETY: signalling the child this process started.
+        unsafe { libc::kill(sshd_child.id() as i32, libc::SIGTERM) };
+        let _ = sshd_child.wait();
+        stop_executor(&mut executor);
+        let _ = std::fs::remove_file(&socket);
+        return Err(e);
+    }
     announce(&keygen, &host_key, &opts, &me.name, &state);
 
     let outcome = loop {
@@ -210,7 +218,8 @@ fn start_executor(
     let mut cmd = Command::new(formwork);
     cmd.arg("run")
         .args(formwork_args)
-        // The host key, the authorized keys and the login socket stay outside the sandbox.
+        // FW-ISO22: the host key, the authorized keys and the login socket stay outside the
+        // sandbox, whatever the operator's blueprint grants.
         .arg("--rule")
         .arg(format!("deny:{}", state.display()))
         .arg("--")
@@ -270,6 +279,32 @@ fn hand_off(listener: UnixListener, executor: UnixStream) {
     }
 }
 
+/// Returns once sshd accepts connections, so "listening" is never announced before it is true.
+fn wait_listening(opts: &Options, sshd: &mut Child) -> Result<(), String> {
+    let host = match opts.listen.as_str() {
+        "0.0.0.0" => "127.0.0.1",
+        "::" => "::1",
+        other => other,
+    };
+    let addr = std::net::ToSocketAddrs::to_socket_addrs(&(host, opts.port))
+        .ok()
+        .and_then(|mut a| a.next())
+        .ok_or_else(|| format!("cannot resolve the listen address {host}"))?;
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        if let Some(status) = sshd.try_wait().map_err(|e| e.to_string())? {
+            return Err(format!("sshd exited ({status}); see its log lines above"));
+        }
+        if std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(200)).is_ok() {
+            return Ok(());
+        }
+        if Instant::now() > deadline {
+            return Err(format!("sshd did not listen on {addr} within 30s"));
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
 fn stop_executor(child: &mut Child) {
     // SAFETY: the group formwork leads (setpgid in start_executor).
     unsafe { libc::kill(-(child.id() as i32), libc::SIGTERM) };
@@ -298,10 +333,10 @@ fn sshd_config(
          PubkeyAuthentication yes\n\
          PasswordAuthentication no\n\
          AuthorizedKeysFile {authorized_keys}\n\
-         # Forwarding would reach the network from sshd, outside the sandbox.\n\
+         # Forwarding would reach the network from sshd, outside the sandbox (FW-ISO21).\n\
          DisableForwarding yes\n\
          PermitTunnel no\n\
-         # ~/.ssh/rc and ~/.ssh/environment would run or apply outside the sandbox.\n\
+         # ~/.ssh/rc and ~/.ssh/environment would run or apply outside the sandbox (FW-ISO21).\n\
          PermitUserRC no\n\
          PermitUserEnvironment no\n\
          AcceptEnv LANG LANGUAGE LC_* COLORTERM\n\

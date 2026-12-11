@@ -1,15 +1,15 @@
 # A launch environment for Claude: Claude Desktop's SSH environments, or `claude` in an SSH
-# terminal, served by `formwork-ssh serve`. Claude Code's own blueprint (host-scoped egress through
-# the Gateway, its ~/.claude state), plus where Desktop installs its helper and keeps session state
-# on the remote. Point the project grant at the folders you will open:
+# terminal, served by `formwork-ssh serve` (crates/formwork-ssh). Claude Code's own blueprint
+# (host-scoped egress through the Gateway, its ~/.claude state), plus where Desktop installs its
+# helper and keeps session state on the remote. Point the project grant at the folders you will open:
 #
-#   formwork-ssh serve -- --blueprint examples/ssh/claude-remote.toml --rule 'readwrite:~/code/**'
+#   formwork-ssh serve -- --blueprint examples/blueprints/claude-code-ssh.toml --rule 'readwrite:~/code/**'
 #
 # On Linux a grant is rooted at a path that exists when the server starts: create these first
 # (`mkdir -p ~/.claude ~/.ccd ~/.cache/claude-cli-nodejs`,
 # `touch ~/.claude.json`), or the first connect cannot install.
 
-extends = ["../blueprints/claude-code.toml"]
+extends = ["claude-code.toml"]
 
 # Desktop installs and updates Claude Code on the remote from here (it uploads it if this fails).
 rules = ["get:downloads.claude.ai"]
