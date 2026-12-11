@@ -211,7 +211,7 @@ impl Server {
     }
 
     fn log(&self) -> String {
-        self.log.lock().unwrap().clone()
+        self.log.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     fn ssh_args(&self) -> Vec<String> {
@@ -268,6 +268,11 @@ impl Drop for Server {
             // SAFETY: signalling the child this test started.
             unsafe { libc::kill(child.id() as i32, libc::SIGTERM) };
             let _ = child.wait();
+        }
+        // A failing test shows the server's side: sshd's lines and why the executor ended a
+        // session are only in serve's stderr.
+        if std::thread::panicking() {
+            eprintln!("serve's log:\n{}", self.log());
         }
         // An sshd left by a killed `serve` (macOS has no parent-death signal).
         let config = self.state.join("sshd_config");
