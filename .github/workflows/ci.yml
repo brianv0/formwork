@@ -59,11 +59,12 @@ jobs:
         # ptrace feed.
         #
         # FEP-5 §6.2: ubuntu-24.04 restricts unprivileged user namespaces through AppArmor, so the
-        # `isolate` refusal path runs on a real runner beside 22.04's working tier; macos-15 beside
-        # macos-14 because Seatbelt service names and sysctl behavior change across releases.
-        # macos-15-intel because x86_64-apple-darwin is a release slice, and its image ships other
-        # clients first on PATH (Homebrew's curl on OpenSSL) than the arm64 images do.
-        os: [ubuntu-22.04, ubuntu-24.04, macos-14, macos-15, macos-15-intel]
+        # `isolate` refusal path runs on a real runner beside 22.04's working tier. macos-15-intel
+        # because x86_64-apple-darwin is a release slice, and its image ships other clients first on
+        # PATH (Homebrew's curl on OpenSSL) than the arm64 images do. macos-14 ran beside macos-15
+        # until GitHub stopped offering it (December 2026); its characterization answers stay
+        # recorded in docs/macos-characterization.md.
+        os: [ubuntu-22.04, ubuntu-24.04, macos-15, macos-15-intel]
     steps:
       - uses: actions/checkout@v4
 
@@ -76,12 +77,13 @@ jobs:
       # platform-marked test that never runs on its platform is a claim, not a verification.
       # strace: the Linux learn feed. dbus, glib's gdbus and Xvfb: the session-bus and display
       # fixtures the channel tests connect to (FW-E2E-082, FW-E2E-087). curl: the egress probes.
+      # openssh-server: the sshd and sftp-server formwork-ssh runs as the runner user (FW-E2E-107..112).
       # Distribution packages, not actions.
       - name: Install Linux test fixtures
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y strace dbus libglib2.0-bin xvfb curl
+          sudo apt-get install -y strace dbus libglib2.0-bin xvfb curl openssh-server
 
       # The FW-E2E-094 client matrix drives Go and uv clients; Go is in the runner's tool cache but
       # not on PATH, and uv comes from the runner's preinstalled `pipx` (not a third-party action).

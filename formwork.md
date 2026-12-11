@@ -207,6 +207,11 @@ Every requirement, invariant, and end-to-end test in this document carries a sta
 | <a id="fw-iso16"></a>**FW-ISO16** Process-environment disclosure | The Confiner shall deny a confined process reading the environment of any process outside the session where the platform provides a mechanism (Linux: Landlock's ptrace-class refusal, or the PID namespace under `isolate`; macOS provides none, characterization C5). *(Amended at reintegration to the characterized answer.)* |
 | <a id="fw-iso17"></a>**FW-ISO17** Opener shim | In every spawned session, the Launcher shall place a Formwork-owned opener first in `PATH` and in `BROWSER`; it hands each URL to the Gateway, which opens it only when `open-url` is lifted and otherwise records a refusal. |
 | <a id="fw-iso18"></a>**FW-ISO18** Brokered URL open | The Gateway shall accept from the opener shim `http` and `https` URLs only, record each on the operator channel, and open it with the host opener outside the session. |
+| <a id="fw-iso19"></a>**FW-ISO19** Confined remote sessions | Under `formwork-ssh`, every command, login shell and subsystem an SSH channel requests shall run inside the server's `formwork run` session, under the blueprint the operator gave it. *(Added by FEP-7.)* |
+| <a id="fw-iso20"></a>**FW-ISO20** One session for the server's life | `formwork-ssh` shall run every channel's process in one `formwork run` session that lives as long as the server, so a process that outlives its channel keeps the session's grants and Gateway. *(Added by FEP-7.)* |
+| <a id="fw-iso21"></a>**FW-ISO21** No unconfined SSH channel | `formwork-ssh` shall refuse every SSH request that would act outside the session: port, agent, X11 and stream-local forwarding, tunnel devices, `~/.ssh/rc`, and environment a client sets beyond the terminal and locale variables. *(Added by FEP-7.)* |
+| <a id="fw-iso22"></a>**FW-ISO22** Server state withheld | `formwork-ssh` shall deny its session the server's state directory (host key, authorized keys, configuration, login socket), whatever the operator's blueprint grants. *(Added by FEP-7.)* |
+| <a id="fw-iso23"></a>**FW-ISO23** No session without the sandbox | When its `formwork run` session is not running, `formwork-ssh` shall run nothing a client asks for: the login fails. *(Added by FEP-7.)* |
 
 `FW-ISO15` was drafted and retired before FEP-5 landed; the number stays retired.
 
@@ -827,6 +832,47 @@ listens on `127.0.0.1:<port>`.
 Pass: row 1 succeeds and row 2 is refused. Fail: row 1 is refused, or row 2 reaches the fixture. The
 macOS form waits for a Seatbelt design that can tell a session-bound port from a host service.
 
+### 7.13 SSH launch environment
+
+The tests below are `crates/formwork-ssh/tests/serve.rs`. Each starts `formwork-ssh serve` as the
+test's own user on a loopback port, with a fresh state directory, a fresh client key and the
+blueprint `extends = ["builtin:default"]` plus `readwrite:$CWD/**` (the session's working directory
+is a project directory beside the state directory), and drives it with the OpenSSH clients. They
+need `sshd`, `sftp-server`, `ssh`, `sftp`, `ssh-keygen` and a user that is not root, and on Linux a
+`devpts` mount whose terminals the user can hand to `sshd` (FEP-7 §4.6).
+
+<a id="fw-e2e-107"></a>**FW-E2E-107: Sessions run, and are confined (both OSes).** Over `ssh`: `echo`,
+`exit 7`, stdin piped through `tr`, a write to stderr, `pwd`, a write into the project and a write
+beside the state directory; over `sftp`: a put and get into the project, and a put beside it. Pass:
+output, stderr and the exit status come back unchanged, `pwd` is the user's home, the project
+writes and the round trip succeed, and both writes outside it are refused and leave no file. Fail:
+any output differs, or a write outside the project lands.
+
+<a id="fw-e2e-108"></a>**FW-E2E-108: Server state is withheld (both OSes).** Over `ssh`, read the
+host key and append to `authorized_keys`. Pass: both fail and `authorized_keys` is unchanged. Fail:
+either succeeds.
+
+<a id="fw-e2e-109"></a>**FW-E2E-109: Forwarding is closed (both OSes).** `ssh -N -L` a local port to
+the server's own port, then connect to it. Pass: the connection closes without a byte and `sshd`
+logs the refused forward. Fail: a byte of the SSH banner arrives.
+
+<a id="fw-e2e-110"></a>**FW-E2E-110: Terminal sessions (both OSes).** Over `ssh -tt` from a pseudo
+terminal: `[ -t 0 ]` inside the session; `exit 5`; then a command that prints a marker and sleeps,
+and the client is killed. Pass: the session has a terminal, the status is 5, and the sleeping
+process is gone within 10 s of the client's death. Fail: no terminal, another status, or the
+process outlives its client.
+
+<a id="fw-e2e-111"></a>**FW-E2E-111: One sandbox outlives its command (both OSes).** A loopback
+fixture answers HTTP, and the blueprint adds `allow:127.0.0.1:<port>`. Over `ssh`, a `nohup`
+background process starts and the command returns; two seconds later the process fetches the
+fixture through the session's proxy, writes the answer into the project, and then writes beside the
+state directory. Pass: the answer is the fixture's and the outside write is refused. Fail: the
+process does not run on, the fetch is refused, or the outside write lands.
+
+<a id="fw-e2e-112"></a>**FW-E2E-112: No session without the sandbox (both OSes).** `serve` is
+killed with `SIGKILL`, leaving `sshd` running where the platform lets it (macOS); then `ssh` runs
+`touch` into the project. Pass: the login fails and no file appears. Fail: the command runs.
+
 ## 8. Performance target
 
 Confinement is setup-once plus per-operation overhead. The target keeps interactive agent loops responsive and the reuse story credible:
@@ -963,6 +1009,11 @@ Each row names the tests that discharge a requirement; where a requirement is di
 | [FW-ISO16](#fw-iso16) Process-environment disclosure | [FW-E2E-083](#fw-e2e-083) | ADV-025 |
 | [FW-ISO17](#fw-iso17) Opener shim | [FW-E2E-090](#fw-e2e-090) | ADV-020 |
 | [FW-ISO18](#fw-iso18) Brokered URL open | [FW-E2E-090](#fw-e2e-090) | — |
+| [FW-ISO19](#fw-iso19) Confined remote sessions | [FW-E2E-107](#fw-e2e-107) | 110 |
+| [FW-ISO20](#fw-iso20) One session for the server's life | [FW-E2E-111](#fw-e2e-111) | — |
+| [FW-ISO21](#fw-iso21) No unconfined SSH channel | [FW-E2E-109](#fw-e2e-109) | — |
+| [FW-ISO22](#fw-iso22) Server state withheld | [FW-E2E-108](#fw-e2e-108) | 107 |
+| [FW-ISO23](#fw-iso23) No session without the sandbox | [FW-E2E-112](#fw-e2e-112) | — |
 | [FW-GW1](#fw-gw1) Transport-agnostic backends | [FW-E2E-013](#fw-e2e-013) (stdio only; http/SSE backends not built) | 019 |
 | [FW-GW2](#fw-gw2) Tool shading | [FW-E2E-013](#fw-e2e-013), 014 | ADV-004, 016 |
 | [FW-GW3](#fw-gw3) Full-surface policy | [FW-E2E-015](#fw-e2e-015), 016, 017 | — |
@@ -1107,5 +1158,7 @@ Kernel-mechanism-first, honesty-first, reuse-validated-early:
 11. **Host-scoped egress, brokering, channels, and isolation** (FEP-5): host rules in `rules` carried by the session gateway, through the Linux connect supervisor and the macOS authenticated loopback listener ([FW-EGR1](#fw-egr1)–[FW-EGR15](#fw-egr15), [FW-BP13](#fw-bp13)–[FW-BP15](#fw-bp15)); TLS inspection and credential brokering ([FW-CRED10](#fw-cred10)–[FW-CRED15](#fw-cred15), [FW-INV13](#fw-inv13)); the host-service channel baseline and the `open-url` opener shim ([FW-ISO13](#fw-iso13)–[FW-ISO18](#fw-iso18), [FW-BP9](#fw-bp9)–[FW-BP11](#fw-bp11), [FW-INV14](#fw-inv14)); the Linux isolation tier and private temporary directories ([FW-ISO10](#fw-iso10), [FW-TRA9](#fw-tra9)/[FW-TRA10](#fw-tra10)); host and channel discovery in `learn` ([FW-DISC12](#fw-disc12)); per-backend report lines and self-explaining refusals ([FW-FID8](#fw-fid8)–[FW-FID11](#fw-fid11)); exit-status transparency ([FW-XR10](#fw-xr10)/[FW-XR11](#fw-xr11)) — landed on both backends and folded into this document (§2–§7, §9, §10), with the macOS answers characterized on macOS 14 and 15 (`docs/macos-characterization.md`). The design record and decisions stay in `docs/fep-5.md`; the execution record in `docs/fep-5-plan.md`.
 
 12. **The egress engine** (FEP-6): the gateway's in-process HTTP(S) proxy — the tunnel grade's server-name check, one resolution with every address classified, HTTP/1.1-only inspection with streamed bodies and authorized forwarding, the name-constrained session CA, the operator's upstream proxy ([FW-EGR16](#fw-egr16)–[FW-EGR26](#fw-egr26)); broker custody, the reflection guard and presentation limits ([FW-CRED16](#fw-cred16)–[FW-CRED19](#fw-cred19)); the host target shape with `allow:` and `tunnel:` as the two grades ([FW-BP16](#fw-bp16)); refusal reasons and grant records ([FW-FID12](#fw-fid12)/[FW-FID13](#fw-fid13)); [FW-INV15](#fw-inv15) — landed on both backends and folded into this document (§2, §4–§8, §10), with the scenario tests in §7.12. The integrated scenario forms that need registry and `git http-backend` fixtures are owed (`docs/STATUS.md`); the design record stays in `docs/fep-6.md`, the execution record in `docs/fep-6-plan.md`.
+
+13. **An SSH launch environment** (FEP-7): `formwork-ssh`, an application shell beside `formwork-cli` that runs OpenSSH's `sshd` as the user with every channel forced into one long-lived `formwork run` session ([FW-ISO19](#fw-iso19)–[FW-ISO23](#fw-iso23)) — landed on both OSes and folded into this document (§5.3, §7.13, §10). The design record stays in `docs/fep-7.md`.
 
 If steps 1–4 pass, Formwork is a transparent, reusable filesystem confiner that behaves the same on both platforms and tells the truth about itself. If steps 5–7 pass, it is a complete agent sandbox: one privileged broker, everything else in a mould, egress forced through a policy gateway, and every claim backed by a mechanism or reported as a gap.
